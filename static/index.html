@@ -239,8 +239,12 @@
       </label>
     </section>
 
+    <label id="prerelease-option" hidden>
+      <input id="include-prerelease" type="checkbox" /> Include pre-release
+    </label>
+
     <div class="actions">
-      <esp-web-install-button id="install-button" manifest="secplus2-manifest.json">
+      <esp-web-install-button id="install-button">
         <button id="connect-button" type="button" slot="activate" disabled>Connect</button>
         <span slot="unsupported">Use Chrome or Edge on a desktop computer.</span>
         <span slot="not-allowed">Open this installer over HTTPS.</span>
@@ -268,6 +272,16 @@
     const versionStatus = document.querySelector("#version-status");
     const versionLabel = document.querySelector("#version-label");
     const releaseVersion = document.querySelector("#release-version");
+    const prereleaseOption = document.querySelector("#prerelease-option");
+    const prereleaseCheckbox = document.querySelector("#include-prerelease");
+    prereleaseCheckbox.checked = false;
+
+    const tagPattern = /^htgdo-v2(?:\.2)?-esphome-([1-9][0-9]*)$/;
+
+    function releaseNumber(tag) {
+      const match = typeof tag === "string" && tagPattern.exec(tag);
+      return match && match[0] === tag ? BigInt(match[1]) : null;
+    }
 
     const variants = new Map(protocolInputs.map((input) => {
       const protocolName = input.closest(".protocol").querySelector("strong").textContent.trim();
@@ -275,13 +289,13 @@
         protocolName,
         manifestPath: input.dataset.manifest,
         firmwareIds: input.dataset.firmwareIds.split(",").map((value) => value.toLowerCase()),
-        manifest: null,
       }];
     }));
 
     function showUnavailable(error) {
       console.error("Unable to load firmware manifests", error);
       connectButton.disabled = true;
+      installButton.removeAttribute("manifest");
       protocolInputs.forEach((input) => { input.disabled = true; });
       downloadOta.classList.add("hidden");
       downloadOta.removeAttribute("href");
@@ -290,79 +304,87 @@
       versionStatus.classList.add("error");
     }
 
-    function selectFirmware(protocol) {
-      const variant = variants.get(protocol);
-      if (!variant?.manifest) {
-        return;
-      }
-
-      installButton.setAttribute("manifest", variant.manifestPath);
-      versionLabel.textContent = "Version: ";
-      releaseVersion.textContent = variant.manifest.version;
-      releaseVersion.classList.remove("hidden");
-      versionStatus.classList.remove("error");
-
-      const build = variant.manifest.builds.find((item) => item.chipFamily === "ESP32")
-        ?? variant.manifest.builds[0];
-      const otaPath = build?.ota?.path;
-      if (otaPath) {
-        const manifestUrl = new URL(variant.manifestPath, window.location.href);
-        downloadOta.href = new URL(otaPath, manifestUrl).href;
-        downloadOta.classList.remove("hidden");
-      } else {
-        downloadOta.classList.add("hidden");
-        downloadOta.removeAttribute("href");
-      }
-    }
-
-    async function loadManifests() {
-      await Promise.all([...variants.values()].map(async (variant) => {
-        const response = await fetch(variant.manifestPath, { cache: "no-store" });
+    async function loadManifests(prefix = "") {
+      const entries = await Promise.all([...variants].map(async ([protocol, variant]) => {
+        const path = `${prefix}${variant.manifestPath}`;
+        const response = await fetch(path, { cache: "no-store" });
         if (!response.ok) {
           throw new Error(`Manifest request failed: ${response.status}`);
         }
 
         const manifest = await response.json();
+        const build = manifest?.builds?.[0];
+        const part = build?.parts?.[0];
+        const stem = `${manifest?.version}-${protocol}`;
         if (
-          manifest.name !== variant.protocolName
-          || typeof manifest.version !== "string"
-          || !manifest.version
+          manifest?.name !== variant.protocolName
+          || releaseNumber(manifest.version) === null
           || !Array.isArray(manifest.builds)
-          || manifest.builds.length === 0
+          || manifest.builds.length !== 1
+          || build?.chipFamily !== "ESP32"
+          || !Array.isArray(build.parts)
+          || build.parts.length !== 1
+          || part?.offset !== 0
+          || part.path !== `${stem}.factory.bin`
+          || build.ota?.path !== `${stem}.ota.bin`
         ) {
-          throw new Error(`Invalid manifest: ${variant.manifestPath}`);
+          throw new Error(`Invalid manifest: ${path}`);
         }
-        variant.manifest = manifest;
+        return [protocol, { path, manifest }];
       }));
 
-      const versions = new Set([...variants.values()].map((variant) => variant.manifest.version));
+      const versions = new Set(entries.map(([, { manifest }]) => manifest.version));
       if (versions.size !== 1) {
         throw new Error("Protocol manifests publish different release versions");
       }
+      return { manifests: new Map(entries), number: releaseNumber(versions.values().next().value) };
     }
 
+    const officialRequest = loadManifests();
+    const prereleaseRequest = loadManifests("prerelease-").catch(() => null);
     try {
-      await loadManifests();
+      const official = await officialRequest;
+      let prerelease = null;
+
+      function selectFirmware() {
+        const protocol = protocolInputs.find((input) => input.checked).value;
+        const usePrerelease = prerelease !== null && prereleaseCheckbox.checked;
+        const { manifests } = usePrerelease ? prerelease : official;
+        const { path, manifest } = manifests.get(protocol);
+
+        installButton.setAttribute("manifest", path);
+        versionLabel.textContent = "Version: ";
+        releaseVersion.textContent = usePrerelease
+          ? `${manifest.version} (pre-release)`
+          : manifest.version;
+        releaseVersion.classList.remove("hidden");
+
+        const manifestUrl = new URL(path, window.location.href);
+        downloadOta.href = new URL(manifest.builds[0].ota.path, manifestUrl).href;
+        downloadOta.classList.remove("hidden");
+      }
 
       installButton.overrides = {
         checkSameFirmware(manifest, improvInfo) {
-          const variant = [...variants.values()].find(
-            (item) => item.manifest.name === manifest.name,
-          );
-          return variant?.firmwareIds.includes(improvInfo.firmware.toLowerCase()) ?? false;
+          const variant = [...variants.values()].find((item) => item.protocolName === manifest?.name);
+          return typeof improvInfo?.firmware === "string"
+            && (variant?.firmwareIds.includes(improvInfo.firmware.toLowerCase()) ?? false);
         },
       };
 
       protocolInputs.forEach((input) => {
         input.disabled = false;
-        input.addEventListener("change", (event) => {
-          selectFirmware(event.target.value);
-        });
+        input.addEventListener("change", selectFirmware);
       });
-
-      const selectedProtocol = protocolInputs.find((input) => input.checked)?.value;
-      selectFirmware(selectedProtocol);
+      selectFirmware();
       connectButton.disabled = false;
+
+      const candidate = await prereleaseRequest;
+      if (candidate && candidate.number > official.number) {
+        prerelease = candidate;
+        prereleaseCheckbox.addEventListener("change", selectFirmware);
+        prereleaseOption.hidden = false;
+      }
     } catch (error) {
       showUnavailable(error);
     }

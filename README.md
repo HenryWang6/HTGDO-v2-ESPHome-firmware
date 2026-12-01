@@ -7,12 +7,10 @@ mapping and support Security+ 1.0 and Security+ 2.0 openers.
 
 ## Web Installer
 
-Official release artifacts are published from manual releases tagged
-`htgdo-v2.2-esphome-N`, for example `htgdo-v2.2-esphome-1`.
-
-The Web Installer is deployed from the latest official release:
-
-https://henrywang6.github.io/HTGDO-v2-ESPHome-firmware/
+The [Web Installer](https://henrywang6.github.io/HTGDO-v2-ESPHome-firmware/)
+defaults to the highest-numbered official release. When a newer prerelease is
+available for both protocols, select **Include pre-release** to use it for USB
+installation and OTA downloads. The checkbox starts unchecked.
 
 The installer presents one protocol name and one release version. Official
 release versions use the exact GitHub tag, such as
@@ -51,9 +49,24 @@ The ESPHome firmware will allow you to open the door to any position after calib
 Upstream reference configs are kept in this repo for comparison, but CI and
 official HTGDO releases only build the two HTGDO-v2 configs above.
 
-Pull-request CI runs the Python tests and compiles both protocol configs. It
-does not publish firmware or Web Installer artifacts. Official binaries and
-the GitHub Pages installer are updated only by the manual release workflow.
+Pull-request CI runs the tests and compiles both protocol configs. Use the
+manual **Release ESPHome Firmware** workflow on `main` for publication.
+
+## Release workflow
+
+- `publish_prerelease` builds both protocols, verifies their project metadata
+  and checksums, publishes a GitHub prerelease, and refreshes the installer.
+  For the current configurations, use a tag such as `htgdo-v2.2-esphome-5`.
+- `promote` verifies the published prerelease's source commit, manifests, and
+  checksums, then clears its prerelease flag and refreshes the installer from
+  the existing release assets. The highest official version becomes the
+  default.
+- `sync_pages` refreshes the installer using published release assets. Leave
+  the tag blank. This operation leaves releases untouched.
+
+Pages compares version numbers across both `htgdo-v2.2-esphome-N` and
+`htgdo-v2-esphome-N` tags and shows a prerelease only when its number is greater
+than the official version.
 
 ![Home Assistant Screen Shot](static/hass.png)
 
