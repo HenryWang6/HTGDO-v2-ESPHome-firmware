@@ -48,7 +48,7 @@ function setup(releases = {}) {
     const protocols = Object.keys(names).map((protocol) => element({
         value: protocol,
         checked: protocol === "secplus2",
-        dataset: { manifest: `${protocol}-manifest.json`, firmwareIds: `htgdo.${protocol},htgdo.v2_2_${protocol}` },
+        dataset: { manifest: `${protocol}-manifest.json`, firmwareIds: `htgdo.${protocol},htgdo.v2_2_${protocol},htgdo.v2_5_${protocol}` },
         closest: () => ({ querySelector: () => ({ textContent: names[protocol] }) }),
     }));
 
@@ -120,6 +120,28 @@ test("channel and protocol selections independently update USB, OTA, and display
     checkbox.checked = false;
     checkbox.change();
     assertSelection(elements, officialTag, "secplus1");
+});
+
+test("accepts current and legacy identities for the selected protocol on both channels", async () => {
+    const { elements, protocols, ready } = setup(manifests(officialTag, prereleaseTag));
+    await ready;
+    const { checkSameFirmware } = elements["#install-button"].overrides;
+    const checkbox = elements["#include-prerelease"];
+    for (const [tag, prerelease] of [[officialTag, false], [prereleaseTag, true]]) {
+        checkbox.checked = prerelease;
+        checkbox.change();
+        for (const input of protocols) {
+            protocols.forEach((candidate) => { candidate.checked = candidate === input; });
+            input.change();
+            assertSelection(elements, tag, input.value, prerelease);
+            const selected = manifest(tag, input.value);
+            for (const prefix of ["htgdo.", "htgdo.v2_2_", "htgdo.v2_5_"]) {
+                const other = protocols.find((candidate) => candidate !== input).value;
+                assert.equal(checkSameFirmware(selected, { firmware: prefix + input.value }), true);
+                assert.equal(checkSameFirmware(selected, { firmware: prefix + other }), false);
+            }
+        }
+    }
 });
 
 test("missing, mismatched, malformed, and older prereleases leave official available", async () => {

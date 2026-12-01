@@ -3,7 +3,7 @@ substitutions:
   firmware_version: dev
   id_prefix: htgdov22
   friendly_name: "HTGDO-v2"
-  ratgdo_protocol: secplusv2
+  ratgdo_protocol: secplusv1
   uart_tx_pin: GPIO17
   uart_rx_pin: GPIO21
   status_door_pin: GPIO26
@@ -18,7 +18,7 @@ esphome:
   name_add_mac_suffix: true
   min_version: 2026.10.2
   project:
-    name: htgdo.v2_5_secplus2
+    name: htgdo.secplus1
     version: "${firmware_version}"
 
 esp32:
@@ -27,7 +27,7 @@ esp32:
     type: esp-idf
 
 dashboard_import:
-  package_import_url: github://HenryWang6/HTGDO-v2-ESPHome-firmware/static/htgdo_v2_5_secplus2.yaml@main
+  package_import_url: github://HenryWang6/HTGDO-v2-ESPHome-firmware/static/htgdo_v2_secplus1.yaml@main
 
 packages:
   remote_package:
@@ -35,8 +35,6 @@ packages:
     ref: main
     files: [base_htgdo.yaml]
     refresh: 1s
-  # remote_package: !include
-  #   file: base_htgdo.yaml
 
 switch:
   - platform: ratgdo
@@ -78,17 +76,9 @@ captive_portal:
 
 logger:
 
-# The shared base leaves the obstruction input unset for v2.2.
-# v2.5 wires GPIO4; an unconnected v2.2 board reads HIGH via the ESP32 pull-up.
+# On v2.2, the internal pull-up holds the unconnected GPIO4 high, so no
+# pulses are detected and obstruction status comes from opener messages.
+# On v2.5, an optional hardware obstruction sensor can be wired to GPIO4.
 ratgdo:
   input_obst_pin: GPIO4
   obst_sleep_low: true
-
-number:
-  - platform: ratgdo
-    id: ${id_prefix}_rolling_code_counter
-    type: rolling_code_counter
-    entity_category: config
-    name: "Rolling code counter"
-    mode: box
-    unit_of_measurement: "codes"

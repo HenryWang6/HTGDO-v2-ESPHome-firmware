@@ -6,14 +6,14 @@ import os
 from pathlib import Path
 import re
 
-RELEASE_TAG_PATTERN = re.compile(r"^htgdo-v2\.2-esphome-[0-9]+$")
+RELEASE_TAG_PATTERN = re.compile(r"^htgdo-v2-esphome-[1-9][0-9]*$")
 
 
 def create_release_config(source: Path, output: Path, release_tag: str) -> None:
     """Write a package wrapper that overrides the firmware version."""
     if not RELEASE_TAG_PATTERN.fullmatch(release_tag):
         raise ValueError(
-            f"Release tag must match htgdo-v2.2-esphome-N: {release_tag}"
+            f"Release tag must match htgdo-v2-esphome-N: {release_tag}"
         )
     if not source.is_file():
         raise FileNotFoundError(f"Firmware config does not exist: {source}")

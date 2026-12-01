@@ -45,17 +45,11 @@ jobs:
       fail-fast: false
       matrix:
         firmware:
-          - file: htgdo_v2_2_secplus2.yaml
-            hardware: v2.2
+          - file: htgdo_v2_secplus2.yaml
+            hardware: v2
             name: Security+ 2.0
-          - file: htgdo_v2_2_secplus1.yaml
-            hardware: v2.2
-            name: Security+ 1.0
-          - file: htgdo_v2_5_secplus2.yaml
-            hardware: v2.5
-            name: Security+ 2.0
-          - file: htgdo_v2_5_secplus1.yaml
-            hardware: v2.5
+          - file: htgdo_v2_secplus1.yaml
+            hardware: v2
             name: Security+ 1.0
     steps:
       - name: Checkout source code
