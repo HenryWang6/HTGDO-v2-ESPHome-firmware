@@ -85,6 +85,7 @@ def test_prerelease_publication_and_promotion_share_the_pages_job():
     assert "needs.release.result == 'success'" in jobs["pages"]["if"]
     assert "needs.promote.result == 'success'" in jobs["pages"]["if"]
     assert jobs["deploy"]["needs"] == "pages"
+    assert "!cancelled() && needs.pages.result == 'success'" in jobs["deploy"]["if"]
 
 
 def test_release_runs_are_serialized_before_updating_pages():
