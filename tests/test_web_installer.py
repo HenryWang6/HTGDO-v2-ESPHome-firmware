@@ -39,11 +39,11 @@ def test_protocol_cards_define_manifest_and_firmware_identity_mapping():
 
     assert protocols["secplus2"]["data-manifest"] == "secplus2-manifest.json"
     assert protocols["secplus2"]["data-firmware-ids"] == (
-        "htgdo.secplus2,htgdo.v2_2_secplus2"
+        "htgdo.secplus2,htgdo.v2_2_secplus2,htgdo.v2_5_secplus2"
     )
     assert protocols["secplus1"]["data-manifest"] == "secplus1-manifest.json"
     assert protocols["secplus1"]["data-firmware-ids"] == (
-        "htgdo.secplus1,htgdo.v2_2_secplus1"
+        "htgdo.secplus1,htgdo.v2_2_secplus1,htgdo.v2_5_secplus1"
     )
     assert all("disabled" in attributes for attributes in protocols.values())
 
@@ -52,10 +52,9 @@ def test_identity_mapping_accepts_current_and_legacy_but_rejects_wrong_protocol(
     secplus2_ids = accepted_firmware_ids("secplus2")
     secplus1_ids = accepted_firmware_ids("secplus1")
 
-    assert {"htgdo.secplus2", "htgdo.v2_2_secplus2"} <= secplus2_ids
-    assert {"htgdo.secplus1", "htgdo.v2_2_secplus1"} <= secplus1_ids
-    assert "htgdo.secplus1" not in secplus2_ids
-    assert "htgdo.secplus2" not in secplus1_ids
+    assert secplus2_ids == {"htgdo.secplus2", "htgdo.v2_2_secplus2", "htgdo.v2_5_secplus2"}
+    assert secplus1_ids == {"htgdo.secplus1", "htgdo.v2_2_secplus1", "htgdo.v2_5_secplus1"}
+    assert secplus2_ids.isdisjoint(secplus1_ids)
     assert "unknown.firmware" not in secplus2_ids | secplus1_ids
 
 
