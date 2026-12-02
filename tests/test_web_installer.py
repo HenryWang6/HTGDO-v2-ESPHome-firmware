@@ -1,5 +1,9 @@
 from html.parser import HTMLParser
 from pathlib import Path
+import shutil
+import subprocess
+
+import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 INSTALLER = (REPO_ROOT / "static/index.html").read_text()
@@ -68,7 +72,7 @@ def test_installer_uses_one_protocol_label_source_and_one_release_version_line()
 
 def test_installer_loads_and_validates_both_manifests_before_enabling_connect():
     assert "await Promise.all" in INSTALLER
-    assert "manifest.name !== variant.protocolName" in INSTALLER
+    assert "manifest?.name !== variant.protocolName" in INSTALLER
     assert "versions.size !== 1" in INSTALLER
     assert 'id="connect-button" type="button" slot="activate" disabled' in INSTALLER
     assert "connectButton.disabled = false" in INSTALLER
@@ -83,10 +87,26 @@ def test_installer_uses_supported_firmware_override_and_pinned_web_tools():
     assert "esp-web-tools@9.4.3" in INSTALLER
     assert "checkSameFirmware(manifest, improvInfo)" in INSTALLER
     assert "variant?.firmwareIds.includes(improvInfo.firmware.toLowerCase())" in INSTALLER
-    assert 'installButton.setAttribute("manifest", variant.manifestPath)' in INSTALLER
+    assert 'installButton.setAttribute("manifest", path)' in INSTALLER
     assert "installButton.manifest =" not in INSTALLER
 
 
 def test_installer_uses_concise_manifest_names():
     assert "htgdo-v2-secplus2-manifest.json" not in INSTALLER
     assert "htgdo-v2-secplus1-manifest.json" not in INSTALLER
+
+
+def test_prerelease_is_an_optional_checkbox():
+    assert '<label id="prerelease-option" hidden>' in INSTALLER
+    assert '<input id="include-prerelease" type="checkbox" /> Include pre-release' in INSTALLER
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js is needed for the installer script tests")
+def test_installer_channel_selection_in_javascript():
+    result = subprocess.run(
+        ["node", "--test", str(REPO_ROOT / "tests/test_web_installer.js")],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr

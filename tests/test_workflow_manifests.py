@@ -51,14 +51,40 @@ def test_release_uses_friendly_manifest_names_and_concise_assets():
     assert "static/header.png" not in workflow
 
 
-def test_release_is_created_before_pages_are_updated():
+def test_prerelease_publication_and_promotion_share_the_pages_job():
     workflow = yaml.load(
         (REPO_ROOT / ".github/workflows/release.yml").read_text(),
         Loader=yaml.BaseLoader,
     )
 
-    assert workflow["jobs"]["release"]["needs"] == ["preflight", "prepare"]
-    assert workflow["jobs"]["deploy"]["needs"] == ["prepare", "release"]
+    inputs = workflow["on"]["workflow_dispatch"]["inputs"]
+    assert inputs["operation"]["options"] == ["publish_prerelease", "promote", "sync_pages"]
+    assert inputs["operation"]["default"] == "publish_prerelease"
+    assert inputs["release_tag"]["required"] == "false"
+
+    jobs = workflow["jobs"]
+    for job in ("test", "build", "prepare", "release"):
+        assert jobs[job]["if"] == "inputs.operation == 'publish_prerelease'"
+    assert jobs["release"]["needs"] == ["preflight", "prepare"]
+    create = jobs["release"]["steps"][-1]
+    assert create["with"]["prerelease"] == "true"
+    assert create["with"]["target_commitish"] == "${{ github.sha }}"
+
+    promote = jobs["promote"]
+    assert promote["if"] == "inputs.operation == 'promote'"
+    assert promote["needs"] == "preflight"
+    script = promote["steps"][-1]["run"]
+    for check in (".tagName", ".isDraft", ".isPrerelease", ".targetCommitish", "git rev-list"):
+        assert check in script
+    assert script.index("gh release download") < script.index("verify-release")
+    assert script.index("verify-release") < script.index("gh release edit")
+    assert "--prerelease=false" in script
+
+    assert jobs["pages"]["needs"] == ["preflight", "release", "promote"]
+    assert "inputs.operation == 'sync_pages'" in jobs["pages"]["if"]
+    assert "needs.release.result == 'success'" in jobs["pages"]["if"]
+    assert "needs.promote.result == 'success'" in jobs["pages"]["if"]
+    assert jobs["deploy"]["needs"] == "pages"
 
 
 def test_release_runs_are_serialized_before_updating_pages():
