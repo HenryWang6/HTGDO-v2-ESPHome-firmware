@@ -69,7 +69,7 @@ function setup(releases = {}) {
         },
         fetch: async (file, options) => {
             assert.equal(options.cache, "no-store");
-            const data = releases[file];
+            const data = await releases[file];
             return data ? { ok: true, json: async () => data } : { ok: false, status: 404 };
         },
         window: { location: { href: base } },
@@ -153,4 +153,26 @@ test("a missing or invalid official protocol manifest keeps installation unavail
         assert.equal(elements["#download-ota"].href, undefined);
         assert.ok(protocols.every((input) => input.disabled));
     }
+});
+
+test("a slow preview manifest keeps Connect and both protocols disabled until the first render", async () => {
+    let resolvePreview;
+    const pendingPreview = new Promise((resolve) => { resolvePreview = resolve; });
+    const releases = manifests(officialTag, prereleaseTag);
+    releases["prerelease-secplus1-manifest.json"] = pendingPreview;
+    const { elements, protocols, ready } = setup(releases);
+
+    await new Promise(setImmediate);
+    assert.equal(elements["#connect-button"].disabled, true);
+    assert.ok(protocols.every((input) => input.disabled));
+    assert.equal(elements["#prerelease-option"].hidden, true);
+    assert.equal(elements["#install-button"].attributes.has("manifest"), false);
+    assert.equal(elements["#download-ota"].href, undefined);
+
+    resolvePreview(manifest(prereleaseTag, "secplus1"));
+    await ready;
+    assert.equal(elements["#prerelease-option"].hidden, false);
+    assert.equal(elements["#include-prerelease"].checked, false);
+    assert.ok(protocols.every((input) => !input.disabled));
+    assertSelection(elements, officialTag, "secplus2");
 });

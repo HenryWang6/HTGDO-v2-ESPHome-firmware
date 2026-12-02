@@ -101,6 +101,17 @@ def test_prerelease_is_an_optional_checkbox():
     assert '<input id="include-prerelease" type="checkbox" /> Include pre-release' in INSTALLER
 
 
+def test_customer_copy_and_controls_follow_the_shared_installer_layout():
+    markup = INSTALLER.split('<script type="module">', 1)[0]
+    assert "ESPHome firmware for HTGDO-v2 garage door openers." in markup
+    assert "ESP32" not in markup
+    assert "Requires Chrome or Edge on a desktop computer with a USB connection to the HTGDO-v2 board." in markup
+    assert markup.index('id="version-status"') < markup.index('id="prerelease-option"')
+    assert markup.index('id="prerelease-option"') < markup.index('id="install-button"')
+    assert markup.count('class="protocol-copy"') == 2
+    assert markup.count('class="protocol-hint"') == 2
+
+
 @pytest.mark.skipif(shutil.which("node") is None, reason="Node.js is needed for the installer script tests")
 def test_installer_channel_selection_in_javascript():
     result = subprocess.run(

@@ -6,70 +6,152 @@
   <title>HTGDO-v2 ESPHome Installer</title>
   <meta name="description" content="Install HTGDO-v2 ESPHome firmware." />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="color-scheme" content="dark light" />
+  <meta name="color-scheme" content="light dark" />
   <meta property="og:title" content="HTGDO-v2 ESPHome Installer" />
   <meta property="og:site_name" content="HTGDO-v2 ESPHome" />
   <meta property="og:type" content="website" />
   <meta property="og:description" content="Install HTGDO-v2 ESPHome firmware." />
   <style>
     :root {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --surface: #f4f7f6;
+      --card: #ffffff;
+      --text: #162220;
+      --muted: #52625e;
+      --border: #d5dfdc;
       --accent: #0f766e;
       --accent-text: #ffffff;
-      --border: #ccd6d1;
       --danger: #b42318;
-      --muted: #5c6864;
-      --surface: #f7faf8;
-      --text: #18211e;
+      --shadow: 0 18px 50px rgb(22 34 32 / 10%);
     }
 
     @media (prefers-color-scheme: dark) {
       :root {
+        --surface: #0f1615;
+        --card: #16201e;
+        --text: #edf7f5;
+        --muted: #a6b7b3;
+        --border: #2c3b38;
         --accent: #5eead4;
-        --accent-text: #10211c;
-        --border: #34413d;
+        --accent-text: #0f201c;
         --danger: #fda29b;
-        --muted: #aab7b2;
-        --surface: #101714;
-        --text: #edf7f3;
+        --shadow: none;
       }
-    }
-
-    * {
-      box-sizing: border-box;
     }
 
     body {
       margin: 0;
-      background: var(--surface);
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      box-sizing: border-box;
       color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      line-height: 1.45;
+      background: var(--surface);
+      line-height: 1.5;
     }
 
     main {
-      width: min(720px, calc(100% - 32px));
-      margin: 0 auto;
-      padding: 20px 0 32px;
+      width: min(100%, 640px);
+      box-sizing: border-box;
+      border-radius: 16px;
+      padding: 32px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      box-shadow: var(--shadow);
     }
 
     h1 {
-      margin: 0 0 4px;
-      font-size: 2.5rem;
-      line-height: 1.08;
-      letter-spacing: 0;
+      margin: 0 0 8px;
+      font-size: clamp(1.7rem, 4.5vw, 2.2rem);
+      line-height: 1.15;
     }
 
-    .lede,
-    .version {
+    .lede {
+      margin: 0 0 20px;
       color: var(--muted);
-      font-size: 1rem;
+      line-height: 1.55;
+    }
+
+    .version {
+      min-height: 1.5em;
+      margin: 0 0 12px;
+      color: var(--muted);
+    }
+
+    .version code {
+      color: var(--text);
+      font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+      overflow-wrap: anywhere;
+    }
+
+    #prerelease-option {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 16px;
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 0.95rem;
+      user-select: none;
+    }
+
+    #include-prerelease {
+      margin: 0;
+      accent-color: var(--accent);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    #connect-button {
+      min-width: 112px;
+      min-height: 44px;
+      padding: 10px 18px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--accent);
+      color: var(--accent-text);
+      cursor: pointer;
+      font: inherit;
+      font-weight: 700;
+    }
+
+    #connect-button:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+
+    #connect-button:focus-visible,
+    #include-prerelease:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    [hidden] { display: none !important; }
+
+    footer {
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    @media (max-width: 520px) {
+      body { padding: 16px; }
+      main { padding: 24px 20px; }
     }
 
     .protocols {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 12px;
-      margin: 24px 0;
+      margin: 0 0 20px;
     }
 
     .protocol {
@@ -77,7 +159,7 @@
       grid-template-columns: 72px minmax(0, 1fr);
       gap: 12px;
       align-items: center;
-      min-height: 112px;
+      min-height: 104px;
       padding: 12px;
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -89,9 +171,10 @@
       outline: 2px solid color-mix(in srgb, var(--accent) 30%, transparent);
     }
 
-    .protocol:has(input:focus-visible) {
-      outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent);
-      outline-offset: 2px;
+    .protocol:has(input:focus-visible),
+    .download:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
     }
 
     .protocol:has(input:disabled) {
@@ -106,53 +189,26 @@
       border-radius: 8px;
     }
 
+    .protocol-copy {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      column-gap: 8px;
+    }
+
     .protocol input {
-      margin: 0 8px 0 0;
+      margin: 0;
       accent-color: var(--accent);
     }
 
     .protocol strong {
-      display: block;
-      font-size: 1rem;
       overflow-wrap: anywhere;
     }
 
-    .protocol span {
-      display: block;
+    .protocol-hint {
+      grid-column: 2;
       color: var(--muted);
       font-size: 0.9rem;
-    }
-
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      align-items: center;
-      margin: 8px 0 14px;
-    }
-
-    #connect-button {
-      min-width: 112px;
-      min-height: 44px;
-      padding: 10px 18px;
-      border: 0;
-      border-radius: 6px;
-      background: var(--accent);
-      color: var(--accent-text);
-      cursor: pointer;
-      font: inherit;
-      font-weight: 700;
-    }
-
-    #connect-button:disabled {
-      cursor: wait;
-      opacity: 0.55;
-    }
-
-    #connect-button:focus-visible,
-    .download:focus-visible {
-      outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent);
-      outline-offset: 3px;
     }
 
     .download {
@@ -160,41 +216,14 @@
       font-weight: 600;
     }
 
-    .version {
-      min-height: 1.5em;
-      margin: 0;
-    }
-
-    .version code {
-      color: var(--text);
-      font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
-      overflow-wrap: anywhere;
-    }
-
     .version.error {
       color: var(--danger);
     }
 
-    .hidden {
-      display: none;
-    }
+    .hidden { display: none; }
 
-    footer {
-      margin-top: 28px;
-      padding-top: 18px;
-      border-top: 1px solid var(--border);
-      color: var(--muted);
-      font-size: 0.9rem;
-    }
-
-    @media (max-width: 640px) {
-      h1 {
-        font-size: 2rem;
-      }
-
-      .protocols {
-        grid-template-columns: 1fr;
-      }
+    @media (max-width: 600px) {
+      .protocols { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -202,12 +231,12 @@
 <body>
   <main>
     <h1>HTGDO-v2 ESPHome Installer</h1>
-    <p class="lede">ESPHome firmware for ESP32 Security+ garage door openers.</p>
+    <p class="lede">ESPHome firmware for HTGDO-v2 garage door openers.</p>
 
     <section class="protocols" aria-label="Protocol">
       <label class="protocol">
         <img src="./yellow_learn_button.jpg" alt="" />
-        <span>
+        <span class="protocol-copy">
           <input
             type="radio"
             name="protocol"
@@ -218,13 +247,13 @@
             disabled
           />
           <strong>Security+ 2.0</strong>
-          <span>Yellow learn button</span>
+          <span class="protocol-hint">Yellow learn button</span>
         </span>
       </label>
 
       <label class="protocol">
         <img src="./purple_learn_button.jpg" alt="" />
-        <span>
+        <span class="protocol-copy">
           <input
             type="radio"
             name="protocol"
@@ -234,10 +263,15 @@
             disabled
           />
           <strong>Security+ 1.0</strong>
-          <span>Purple, orange, red, or brown learn button</span>
+          <span class="protocol-hint">Purple, orange, red, or brown learn button</span>
         </span>
       </label>
     </section>
+
+    <p id="version-status" class="version" role="status" aria-live="polite">
+      <span id="version-label">Loading firmware...</span>
+      <code id="release-version" class="hidden"></code>
+    </p>
 
     <label id="prerelease-option" hidden>
       <input id="include-prerelease" type="checkbox" /> Include pre-release
@@ -252,13 +286,8 @@
       <a id="download-ota" class="download hidden" href="">Download OTA</a>
     </div>
 
-    <p id="version-status" class="version" role="status" aria-live="polite">
-      <span id="version-label">Loading firmware...</span>
-      <code id="release-version" class="hidden"></code>
-    </p>
-
     <footer>
-      Source and release binaries are published from the HTGDO-v2 ESPHome firmware repo.
+      Requires Chrome or Edge on a desktop computer with a USB connection to the HTGDO-v2 board.
     </footer>
   </main>
 
@@ -296,6 +325,7 @@
       console.error("Unable to load firmware manifests", error);
       connectButton.disabled = true;
       installButton.removeAttribute("manifest");
+      prereleaseOption.hidden = true;
       protocolInputs.forEach((input) => { input.disabled = true; });
       downloadOta.classList.add("hidden");
       downloadOta.removeAttribute("href");
@@ -343,8 +373,8 @@
     const officialRequest = loadManifests();
     const prereleaseRequest = loadManifests("prerelease-").catch(() => null);
     try {
-      const official = await officialRequest;
-      let prerelease = null;
+      const [official, candidate] = await Promise.all([officialRequest, prereleaseRequest]);
+      const prerelease = candidate && candidate.number > official.number ? candidate : null;
 
       function selectFirmware() {
         const protocol = protocolInputs.find((input) => input.checked).value;
@@ -372,19 +402,17 @@
         },
       };
 
-      protocolInputs.forEach((input) => {
-        input.disabled = false;
-        input.addEventListener("change", selectFirmware);
-      });
-      selectFirmware();
-      connectButton.disabled = false;
-
-      const candidate = await prereleaseRequest;
-      if (candidate && candidate.number > official.number) {
-        prerelease = candidate;
+      if (prerelease) {
         prereleaseCheckbox.addEventListener("change", selectFirmware);
         prereleaseOption.hidden = false;
       }
+
+      selectFirmware();
+      protocolInputs.forEach((input) => {
+        input.addEventListener("change", selectFirmware);
+        input.disabled = false;
+      });
+      connectButton.disabled = false;
     } catch (error) {
       showUnavailable(error);
     }
