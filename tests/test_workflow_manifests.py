@@ -101,7 +101,7 @@ def test_prerelease_publication_and_promotion_share_the_pages_job():
         assert check in script
     assert script.index("gh release download") < script.index("verify-release")
     assert script.index("verify-release") < script.index("gh release edit")
-    assert "--prerelease=false" in script
+    assert "--prerelease=false --latest" in script
 
     assert jobs["pages"]["needs"] == ["preflight", "release", "promote"]
     assert "inputs.operation == 'sync_pages'" in jobs["pages"]["if"]
