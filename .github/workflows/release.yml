@@ -347,7 +347,7 @@ jobs:
           mkdir promotion_assets
           gh release download "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" --dir promotion_assets
           python3 -m scripts.pages_channels verify-release --directory promotion_assets --tag "${RELEASE_TAG}"
-          gh release edit "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" --prerelease=false
+          gh release edit "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" --prerelease=false --latest
 
   pages:
     name: Assemble Web Installer channels
